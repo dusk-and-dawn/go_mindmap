@@ -48,6 +48,8 @@ func main() {
 
 	mux.HandleFunc("POST /connect", mh.ConnectNodes)
 
+	mux.HandleFunc("POST /mindmap", mh.CreateMindmap)
+
 	mux.Handle("GET /", http.FileServer(http.Dir("./frontend")))
 
 	// mux.HandleFunc("GET /connections", mh.GetConnections)

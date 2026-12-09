@@ -73,6 +73,9 @@ Ggfs. mit Mindmaps von Mindmaps
 Naming verbessern 
 Index HTML dynamisch ausbauen 
 
+## Session 16 
+Neue Mindmap anlegen hinzufügen als Funktionalität
+
 ## Insgesamt offenes 
 unit tests 
 selector fuer mehrere Mindmaps 

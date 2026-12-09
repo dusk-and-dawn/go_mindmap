@@ -66,7 +66,7 @@
     </style>
 </head>
 <body>
-    <button class="accordion">Mindmap 1</button>
+    <!-- <button class="accordion">Mindmap 1</button>
         <div class="panel">
         <p>Testmindmap mit Test-Nodes</p>
         <a href="mindmap.html?id=01">Öffnen</a>
@@ -80,21 +80,79 @@
     <button class="accordion">Mindmap 3</button>
         <div class="panel">
         <p>Lorem ipsum...</p>
-        </div>
+        </div> -->
+
+    <div id="toolbar">
+    <h1>Mindmaps</h1>
+    <button id="btn-add">+ Add Mindmap</button>
+    <button id="btn-reload">Reload</button>
+    <span id="status"></span>
+    </div>
+
+    <div id="mindmap-list"></div>
 </body>
 <script>
-var acc = document.getElementsByClassName("accordion");
-var i;
 
-for (i = 0; i < acc.length; i++) {
-  acc[i].addEventListener("click", function() {
-    this.classList.toggle("active");
-    var panel = this.nextElementSibling;
-    if (panel.style.maxHeight) {
-      panel.style.maxHeight = null;
-    } else {
-      panel.style.maxHeight = panel.scrollHeight + "px";
+
+    document.getElementById('btn-add').addEventListener('click', async () => {
+        const name = prompt('Mindmap name:');
+        if (!name?.trim()) return;
+
+        setStatus('Creating…');
+        try {
+            const res = await fetch('/mindmap', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                // id is ignored by the backend; content becomes the Neo4j "name" property
+                body: JSON.stringify({ name: name.trim()}),
+            });
+
+            if (!res.ok) { setStatus('Failed to create mindmap'); return; }
+            await loadMindmaps();
+        } catch (err) {
+            setStatus('Error: ' + err.message);
+        }
+    });
+
+
+//new logic start
+const list = document.getElementById('mindmap-list'); 
+
+function setStatus(msg) {
+        document.getElementById('status').textContent = msg;
     }
-  });
-}
+
+    function renderMindmap(mm) {
+        const btn = document.createElement('button');
+        btn.textContent = mm.name || mm.id;   
+        btn.addEventListener('click', () => {
+            window.location.href = 'mindmap.html?id=' + encodeURIComponent(mm.id);
+        });
+        list.appendChild(btn);
+    }
+
+    async function loadMindmaps() {
+        setStatus('Loading…');
+        try {
+            const res = await fetch('/mindmap');
+            if (!res.ok) { setStatus('Failed to load mindmaps'); return; }
+
+            const mindmaps = await res.json();
+            // list.replaceChildren();
+
+            if (!mindmaps || mindmaps.length === 0) {
+                setStatus('Noch keine Mindmaps');
+                return;
+            }
+
+            mindmaps.forEach(renderMindmap);
+            setStatus(`${mindmaps.length} mindmaps`);
+        } catch (err) {
+            setStatus('Error: ' + err.message);
+        }
+    }
+
+    loadMindmaps();
+
+//new logic end 
 </script>

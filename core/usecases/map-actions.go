@@ -55,6 +55,12 @@ func (f MapActions) GetAll(mindmapId string) (domain.Collection, error) {
 	return f.DB.GetAll(context.Background(), mindmapId)
 }
 
-func (f MapActions) GetMindmaps() {
+func (f MapActions) GetMindmaps() ([]domain.Mindmap, error) {
+	return f.DB.MindmapsFromNeo(context.Background())
+}
 
+func (f MapActions) SaveMindmap(mindmap domain.Mindmap) error {
+	mindmapId := createID()
+	mindmap.Id = mindmapId
+	return f.DB.MindmapToNeo(context.Background(), mindmap)
 }

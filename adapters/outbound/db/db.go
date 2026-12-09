@@ -37,7 +37,7 @@ func (f Neo4jAdapter) NodeToNeo(ctx context.Context, node domain.Node, mindmap d
 
 	_, err := session.ExecuteWrite(ctx, func(tx neo4j.ManagedTransaction) (any, error) {
 
-		query := "CREATE (t:Node {name: $name, id:$id}) (t)-[r:BELONGS_TO]->(b:Mindmap{id:$mindmapId}) RETURN t"
+		query := "MATCH (m:Mindmap {mindmapId: $mindmapId}) CREATE (t:Node {name: $name, id: $id})-[:BELONGS_TO]->(m) RETURN t"
 		params := map[string]any{"name": node.Name, "id": node.Id, "mindmapId": mindmap.Id}
 
 		result, err := tx.Run(ctx, query, params)
@@ -45,7 +45,13 @@ func (f Neo4jAdapter) NodeToNeo(ctx context.Context, node domain.Node, mindmap d
 			return nil, err
 		}
 
-		return result.Collect(ctx)
+		res, err := result.Collect(ctx)
+
+		if len(res) == 0 {
+			return nil, errors.New("Did not find any mindmaps to connect new node to")
+		}
+
+		return res, err
 	})
 
 	return err
@@ -172,4 +178,79 @@ func (f Neo4jAdapter) GetAll(ctx context.Context, mindmapId string) (domain.Coll
 		coll.Relationships = append(coll.Relationships, domain.Relationship{IdA: aId, IdB: bId, Kind: rKind, Color: rColor, Id: rId})
 	}
 	return coll, nil
+}
+
+func (f Neo4jAdapter) MindmapsFromNeo(ctx context.Context) ([]domain.Mindmap, error) {
+	query := "MATCH (m:Mindmap) return m.mindmapId, m.name"
+	params := map[string]any{}
+	raw, err := neo4j.ExecuteQuery(ctx, f.Driver, query, params, neo4j.EagerResultTransformer, neo4j.ExecuteQueryWithDatabase("neo4j"))
+
+	if err != nil {
+		return nil, err
+	}
+	mindmaps := make([]domain.Mindmap, 0, len(raw.Records))
+	for _, record := range raw.Records {
+		mindmapId, isNil, err := neo4j.GetRecordValue[string](record, "m.mindmapId")
+		if err != nil {
+			return nil, err
+		}
+		if isNil {
+			return nil, errors.New("no mindmapId on record")
+		}
+		mindmapName, isNil, err := neo4j.GetRecordValue[string](record, "m.name")
+		if err != nil {
+			return nil, err
+		}
+		if isNil {
+			return nil, errors.New("no mindmapName on record")
+		}
+		mindmaps = append(mindmaps, domain.Mindmap{Id: mindmapId, Name: mindmapName})
+	}
+
+	return mindmaps, nil
+}
+
+func (f Neo4jAdapter) MindmapToNeo(ctx context.Context, mindmap domain.Mindmap) error {
+	session := f.Driver.NewSession(ctx, neo4j.SessionConfig{AccessMode: neo4j.AccessModeWrite})
+	defer session.Close(ctx)
+
+	_, err := session.ExecuteWrite(ctx, func(tx neo4j.ManagedTransaction) (any, error) {
+
+		query := "CREATE (t:Mindmap {mindmapId: $id, name: $name})"
+		params := map[string]any{"name": mindmap.Name, "id": mindmap.Id}
+
+		result, err := tx.Run(ctx, query, params)
+		if err != nil {
+			return nil, err
+		}
+
+		return result.Collect(ctx)
+	})
+
+	return err
+}
+
+func (f Neo4jAdapter) CountMindmaps(ctx context.Context) (int64, error) {
+	session := f.Driver.NewSession(ctx, neo4j.SessionConfig{AccessMode: neo4j.AccessModeWrite})
+	defer session.Close(ctx)
+	query := "MATCH (m:Mindmap) RETURN count(m) AS c"
+	params := map[string]any{}
+	raw, err := neo4j.ExecuteQuery(ctx, f.Driver, query, params, neo4j.EagerResultTransformer, neo4j.ExecuteQueryWithDatabase("neo4j"))
+
+	if err != nil {
+		return 0, errors.New("Error while counting mindmaps")
+	}
+	var result int64
+	for _, record := range raw.Records {
+		res, isNil, err := neo4j.GetRecordValue[int64](record, "m.mindmapId")
+		if err != nil {
+			return 0, err
+		}
+		if isNil {
+			return 0, nil
+		}
+		result = res
+	}
+
+	return result, nil
 }

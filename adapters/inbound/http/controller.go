@@ -46,6 +46,10 @@ type HTTPMindmap struct {
 	Name string `json:"name"`
 }
 
+type HTTPMindmapList struct {
+	Mindmaps []HTTPMindmap `json:"mindmaps"`
+}
+
 func (f MapHandler) GetNodeById(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
@@ -130,7 +134,11 @@ func (f MapHandler) GetMindmapById(w http.ResponseWriter, r *http.Request) {
 	}
 
 	payload, err := json.Marshal(HTTPCollection{collId, "", listNodes, listRels})
-
+	if err != nil {
+		fmt.Println(err)
+		http.Error(w, "Marshaling schlug fehl", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(payload)
 }
@@ -160,5 +168,42 @@ func (f MapHandler) ConnectNodes(w http.ResponseWriter, r *http.Request) {
 }
 
 func (f MapHandler) GetMindmaps(w http.ResponseWriter, r *http.Request) {
+	mindmaps, err := f.MAusecase.GetMindmaps()
+	if err != nil {
+		fmt.Println("GetMindmaps failed:", err)
+		http.Error(w, "could not fetch mindmaps", http.StatusInternalServerError)
+		return
+	}
+	var httpMindmaps []HTTPMindmap
+	for _, m := range mindmaps {
+		httpMindmaps = append(httpMindmaps, HTTPMindmap{Id: m.Id, Name: m.Name})
+	}
+	payload, err := json.Marshal(httpMindmaps)
+	if err != nil {
+		fmt.Println(err)
+		http.Error(w, "Marshaling schlug fehl", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(payload)
 
+}
+func (f MapHandler) CreateMindmap(w http.ResponseWriter, r *http.Request) {
+	var newMindmap HTTPMindmap
+	err := json.NewDecoder(r.Body).Decode(&newMindmap)
+	if err != nil {
+		fmt.Println(err)
+		http.Error(w, "JSON nicht entschlüsselt bekommen", http.StatusBadRequest)
+		return
+	}
+	fmt.Println(newMindmap.Name)
+	mindmapId := newMindmap.Id
+	// node := domain.Node{Id: newMindmap.Id, Name: newMindmap.Name}
+	mindmap := domain.Mindmap{Id: mindmapId, Name: newMindmap.Name}
+	err = f.MAusecase.SaveMindmap(mindmap)
+	if err != nil {
+		fmt.Println(err)
+		http.Error(w, "Couldn't save new node from controller", http.StatusBadRequest)
+		return
+	}
 }

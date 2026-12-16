@@ -76,6 +76,9 @@ Index HTML dynamisch ausbauen
 ## Session 16 
 Neue Mindmap anlegen hinzufügen als Funktionalität
 
+## Session 17 
+Mindmaps of Mindmaps ins unendliche ermöglichen zumindest mal vorarbeiten 
+
 ## Insgesamt offenes 
 unit tests 
 selector fuer mehrere Mindmaps 

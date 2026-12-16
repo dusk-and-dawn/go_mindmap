@@ -34,8 +34,8 @@ type HTTPRelationshipList struct {
 }
 
 type HTTPRelationship struct {
-	IdA   string `json:"IdA"`
-	IdB   string `json:"IdB"`
+	IdA   string `json:"id_a"`
+	IdB   string `json:"id_b"`
 	Kind  string `json:"kind"`
 	Color string `json:"color"`
 	Id    string `json:"id"`

@@ -133,18 +133,19 @@ function setStatus(msg) {
 
     async function loadMindmaps() {
         setStatus('Loading…');
+
         try {
             const res = await fetch('/mindmap');
             if (!res.ok) { setStatus('Failed to load mindmaps'); return; }
 
             const mindmaps = await res.json();
-            // list.replaceChildren();
+            list.replaceChildren();
 
             if (!mindmaps || mindmaps.length === 0) {
                 setStatus('Noch keine Mindmaps');
                 return;
             }
-
+            
             mindmaps.forEach(renderMindmap);
             setStatus(`${mindmaps.length} mindmaps`);
         } catch (err) {

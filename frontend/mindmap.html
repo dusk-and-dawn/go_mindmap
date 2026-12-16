@@ -160,7 +160,7 @@
             // load real edges from Neo4j instead of relying on session-only state
             
             (relationships || []).forEach(rel => {
-                    addEdgeLocally(rel.IdA, rel.IdB, rel.kind, rel.color);
+                    addEdgeLocally(rel.id_a, rel.id_b, rel.kind, rel.color);
             });
         
 
@@ -234,7 +234,7 @@
             const res = await fetch('/connect', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nameA, nameB, kind, color: color.trim() }),
+                body: JSON.stringify({ id_a:srcId, id_b:tgtId, kind, color: color.trim() }),
             });
 
             if (!res.ok) { setStatus('Failed to connect nodes'); return; }
